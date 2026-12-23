@@ -65,16 +65,40 @@ input[type=number],input[type=datetime-local]{font:inherit;width:100%;padding:10
 .bh{font-size:11px;color:var(--mute);text-transform:uppercase}
 .day{display:flex;justify-content:space-between;align-items:center;cursor:pointer;padding:12px 14px 6px;background:none}
 .dsum{padding:0 14px 10px;margin-top:0}
+.pod{display:flex;align-items:flex-end;justify-content:center;gap:8px;padding:16px 12px 0}
+.pc{flex:1;text-align:center;min-width:0}.pc b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis}.pc small{display:block;color:var(--mute);font-size:12px}
+.pc i{display:grid;place-items:center;margin-top:6px;border-radius:10px 10px 0 0;font:800 22px system-ui;font-style:normal;color:#fff}
+.p1 i{height:86px;background:linear-gradient(#f5b800,#e09a00)}.p2 i{height:60px;background:#aeb4bd}.p3 i{height:42px;background:#c98a52}
+.chead{display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer}.cw{font-size:26px}
+.bar{height:5px;background:var(--line);border-radius:3px;margin-top:6px}.bar i{display:block;height:100%;border-radius:3px;background:var(--red)}
+.small .row{padding:8px 14px}
+.rules{margin-top:26px;font-size:14px;color:var(--mute)}.rules summary{cursor:pointer;text-align:center;font-weight:600}.rules ul{margin:10px 0 0;padding-left:22px;line-height:1.6}
 .dayg{border-bottom:1px solid var(--line)}.dayg:last-child{border-bottom:0}
+.day{padding:16px 14px 8px;font-size:14px}
+.chev{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--bg);border:1px solid var(--line);font-size:18px;text-transform:none;color:var(--ink)}
+.day.big{margin:8px 14px 14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.day.big .chev{background:var(--card)}
+.row .pts{text-align:right}
+.gap{display:block;font-size:11px;font-weight:600;color:var(--mute);margin-top:2px;white-space:nowrap}.gap.up{color:var(--grn)}
+.at{display:flex}.atc{flex:1;text-align:center;padding:10px 2px;border-right:1px solid var(--line);min-width:0}.atc:last-child{border:0}
+.atc b{display:block;font-size:12px;color:var(--mute);font-weight:600;overflow:hidden;text-overflow:ellipsis}.atc span{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+.p1 b{font-size:21px}
 </style>
 </head>
 <body>
 <header><h1><span>UNO</span>Scores</h1><span id="sync" title="Sync status" style="margin-left:auto;margin-right:10px;font-size:14px;color:#9a9aa2">●</span><button class="btn" id="bBase" aria-label="Starting scores" title="Starting scores" style="margin-right:6px">⚙</button><button class="btn" id="bShare">Share</button></header>
-<h2>Leaderboard</h2>
+<h2 id="lbH">Leaderboard</h2>
 <div class="card" id="board"></div>
+<h2>All-time points</h2><div class="card at" id="alltime"></div>
+<h2 id="cupsH" style="display:none">Trophy room</h2><div class="card" id="cups" style="display:none"></div>
 <h2>Rounds</h2>
 <div class="card" id="rounds"></div>
-<footer style="text-align:center;color:var(--mute);font-size:13px;margin:34px 0 6px"><i>“You win the game and you lose friends.”</i><div style="margin-top:6px;font-size:12px">Uno Scores · V1.3</div></footer>
+<details class="rules"><summary>📜 House rules</summary><ul>
+<li>This is just a game, nothing personal.</li>
+<li>Winning doesn’t make you the smartest, losing doesn’t make you stupid.</li>
+<li>Nobody is targeting anybody.</li>
+<li>No fucking fighting. Try to enjoy and have fun.</li></ul></details>
+<footer style="text-align:center;color:var(--mute);font-size:13px;margin:34px 0 6px"><i>“You win the game and you lose friends.”</i><div style="margin-top:6px;font-size:12px">Uno Scores · V2.1</div></footer>
 <button class="fab" id="bNew">+ New round</button>
 
 <div class="sheet" id="edit"><div class="panel">
@@ -97,12 +121,12 @@ input[type=number],input[type=datetime-local]{font:inherit;width:100%;padding:10
 
 <div class="sheet" id="bsheet"><div class="panel">
 <h3>Settings</h3>
-<p class="hint">Starting scores from before the app, added to the new rounds.</p>
+<p class="hint">Starting scores from before the app (they only count for Cup 1).</p>
 <div class="brow"><span></span><span class="bh">Points</span><span class="bh">Wins</span><span class="bh">Losses</span><span class="bh">Abs.</span></div>
 <div id="bRows"></div>
 <div class="btns"><button class="btn" id="bCancel">Cancel</button><button class="btn pri" id="bSave">Save</button></div>
 <h3 style="margin:24px 0 4px;font-size:16px;color:var(--red)">Danger zone</h3>
-<p class="hint" style="margin-bottom:8px">Deletes every round and all starting scores, for everyone.</p>
+<p class="hint" style="margin-bottom:8px">Deletes every round, starting score and cup, for everyone.</p>
 <button class="btn" id="bReset" style="width:100%;color:var(--red)">Reset all scores…</button>
 </div></div>
 
@@ -120,12 +144,14 @@ const DB="https://uno-scores-3b1a7-default-rtdb.europe-west1.firebasedatabase.ap
 let rounds=[];
 try{rounds=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){}
 let base={};try{base=JSON.parse(localStorage.getItem(KEY+"b")||"{}")}catch(e){}
-const cache=()=>{try{localStorage.setItem(KEY,JSON.stringify(rounds));localStorage.setItem(KEY+"b",JSON.stringify(base))}catch(e){}};
+let cups=[],cupsOk=false;try{cups=JSON.parse(localStorage.getItem(KEY+"c")||"[]")}catch(e){}
+const cache=()=>{try{localStorage.setItem(KEY+"c",JSON.stringify(cups));localStorage.setItem(KEY,JSON.stringify(rounds));localStorage.setItem(KEY+"b",JSON.stringify(base))}catch(e){}};
 const setSync=ok=>{const d=document.getElementById("sync");if(d)d.style.color=ok?"#2a9d4a":"#d72e2e"};
 async function pull(){
   try{const r=await fetch(DB+"/rounds.json");if(!r.ok)throw 0;const o=await r.json()||{};
     const b=await fetch(DB+"/base.json").catch(()=>null);if(b&&b.ok)base=await b.json()||{};
-    rounds=Object.entries(o).map(([id,v])=>({id,...v})).sort((a,b)=>a.ts-b.ts);cache();render();setSync(true)}
+    const cr=await fetch(DB+"/cups.json").catch(()=>null);if(cr&&cr.ok){cups=Object.values(await cr.json()||{}).sort((a,b)=>a.n-b.n);cupsOk=true}
+    rounds=Object.entries(o).map(([id,v])=>({id,...v})).sort((a,b)=>a.ts-b.ts);cache();render();setSync(true);checkCup()}
   catch(e){setSync(false)}}
 async function api(method,path,body){
   try{const r=await fetch(DB+path+".json",{method,body:body?JSON.stringify(body):undefined});if(!r.ok)throw 0;await pull()}
@@ -144,14 +170,20 @@ function pointsOf(order){ // 1st 10, 2nd 7, 3rd 5, 4th 3, last 0; every absent p
 const fmtDay=t=>new Date(t).toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
 const fmtTime=t=>new Date(t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
 const loc=t=>new Date(t-new Date(t).getTimezoneOffset()*60000).toISOString().slice(0,16);
-function totals(){
-  const s={};PLAYERS.forEach(n=>{const b=base[n]||{};s[n]={n,pts:b.pts||0,wins:b.wins||0,losses:b.losses||0,abs:b.abs||0}});
-  rounds.forEach(r=>{const p=pointsOf(r.order);PLAYERS.forEach(n=>{s[n].pts+=p[n];if(!r.order.includes(n))s[n].abs++});
+function totals(list,useBase){
+  const s={};PLAYERS.forEach(n=>{const b=useBase?(base[n]||{}):{};s[n]={n,pts:b.pts||0,wins:b.wins||0,losses:b.losses||0,abs:b.abs||0}});
+  list.forEach(r=>{const p=pointsOf(r.order);PLAYERS.forEach(n=>{s[n].pts+=p[n];if(!r.order.includes(n))s[n].abs++});
     s[r.order[0]].wins++;s[r.order[r.order.length-1]].losses++});
   return Object.values(s).sort((a,b)=>b.pts-a.pts||b.wins-a.wins||PLAYERS.indexOf(a.n)-PLAYERS.indexOf(b.n));
 }
-let ui={};
-const latestDay=()=>rounds.length?fmtDay(rounds[rounds.length-1].ts):"";
+const targetOf=n=>n==1?1000:500;
+const lastEnd=()=>cups.length?cups[cups.length-1].endTs:0;
+const curRounds=()=>rounds.filter(r=>r.ts>lastEnd());
+const curTotals=()=>totals(curRounds(),!cups.length);
+const allTime=()=>{const a={};PLAYERS.forEach(n=>a[n]=0);cups.forEach(c=>(c.final||[]).forEach(x=>a[x.n]+=x.pts));curTotals().forEach(x=>a[x.n]+=x.pts);return PLAYERS.map(n=>({n,pts:a[n]})).sort((x,y)=>y.pts-x.pts)};
+const ORD=["First","Second","Third","Fourth","Fifth","Sixth","Seventh","Eighth","Ninth","Tenth"];
+const fmtShort=t=>new Date(t).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"2-digit"});
+let ui={},closing=0;
 function dayStats(list){const s={};PLAYERS.forEach(n=>s[n]={n,pts:0,w:0,l:0});
   list.forEach(r=>{const p=pointsOf(r.order);PLAYERS.forEach(n=>s[n].pts+=p[n]);s[r.order[0]].w++;s[r.order[r.order.length-1]].l++});
   return Object.values(s).sort((a,b)=>b.pts-a.pts||PLAYERS.indexOf(a.n)-PLAYERS.indexOf(b.n))}
@@ -159,21 +191,51 @@ function roundHtml(r,idx){
   const p=pointsOf(r.order);
   const chips=PLAYERS.slice().sort((a,b)=>p[b]-p[a]).map(n=>`<span class="chip">${n} <b>+${p[n]}</b>${r.order.includes(n)?"":" (absent)"}</span>`).join("");
   return `<div class="round"><div class="rh"><span>#${idx+1} · ${fmtTime(r.ts)} · 🏆 ${r.order[0]} · 💀 ${r.order[r.order.length-1]}</span><span><button data-e="${idx}">Edit</button><button class="del" data-d="${idx}">Delete</button></span></div><div class="chips">${chips}</div></div>`}
-function render(){
-  const t=totals();
-  $("board").innerHTML=t.map((x,i)=>`<div class="row ${i==0&&x.pts>0?"top":""}"><div class="pos">${medal(i)}</div><div class="name">${x.n}<div class="sub"><span class="w">${x.wins} W</span> · <span class="l">${x.losses} L</span> · <span class="a">${x.abs} Abs</span></div></div><div class="pts">${x.pts}</div></div>`).join("");
-  const days=[];rounds.forEach((r,idx)=>{const d=fmtDay(r.ts);let g=days.find(x=>x.d===d);if(!g)days.push(g={d,list:[]});g.list.push({r,idx})});
-  $("rounds").innerHTML=days.length?days.slice().reverse().map(g=>{
-    const open=ui[g.d]??(g.d===latestDay()),st=dayStats(g.list.map(x=>x.r)),n=g.list.length;
+function daysHtml(pred,pre){
+  const days=[];rounds.forEach((r,idx)=>{if(!pred(r))return;const d=fmtDay(r.ts);let g=days.find(x=>x.d===d);if(!g)days.push(g={d,list:[]});g.list.push({r,idx})});
+  return days.slice().reverse().map((g,k)=>{
+    const key=pre+g.d,open=ui[key]??(pre==="c-"&&k===0),st=dayStats(g.list.map(x=>x.r)),n=g.list.length;
     const sum=st.map(x=>`<span class="chip">${x.n} <b>${x.pts}</b> · <span class="w">${x.w}W</span> <span class="l">${x.l}L</span></span>`).join("");
     const body=open?g.list.slice().reverse().map(({r,idx})=>roundHtml(r,idx)).join(""):"";
-    return `<div class="dayg"><div class="day" data-day="${g.d}"><span>${g.d} · ${n} round${n>1?"s":""}</span><span>${open?"▾":"▸"}</span></div><div class="chips dsum">${sum}</div>${body}</div>`}).join(""):`<div class="empty">No rounds yet.<br>Tap “New round” to start.</div>`;
+    return `<div class="dayg"><div class="day" data-day="${key}" data-open="${open?1:0}"><span>${g.d} · ${n} round${n>1?"s":""}</span><span class="chev">${open?"▾":"▸"}</span></div><div class="chips dsum">${sum}</div>${body}</div>`}).join("")}
+function cupHtml(c){
+  const key="cup"+c.n,open=ui[key]??false,ro=ui[key+"r"]??false,f=c.final||[];
+  const from=c.n>1?cups[c.n-2].endTs:0,cr=rounds.filter(r=>r.ts>from&&r.ts<=c.endTs);
+  let inner="";
+  if(open){
+    const pc=(x,i)=>`<div class="pc p${i+1}">${i==0?"🏆":""}<b>${x.n}</b><small>${x.pts} pts</small><i>${i+1}</i></div>`;
+    inner=`<div class="pod">${[1,0,2].map(i=>f[i]?pc(f[i],i):"").join("")}</div><div class="small">`+
+      f.map((x,i)=>`<div class="row"><div class="pos">${medal(i)}</div><div class="name"${i==0?' style="font-size:20px"':""}>${x.n}<div class="sub"><span class="w">${x.w} W</span> · <span class="l">${x.l} L</span> · <span class="a">${x.a} Abs</span></div></div><div class="pts" style="font-size:20px">${x.pts}</div></div>`).join("")+
+      `</div><div class="day big" data-day="${key}r" data-open="${ro?1:0}"><span>All rounds · ${cr.length}</span><span class="chev">${ro?"▾":"▸"}</span></div>`+(ro?daysHtml(r=>cr.includes(r),key+"-"):"")}
+  return `<div class="dayg"><div class="chead" data-day="${key}" data-open="${open?1:0}"><span class="cw">🏆</span><div class="name">Cup ${c.n} · ${ORD[c.n-1]||c.n+"th"} edition<div class="sub">${c.winner} · ${f[0]?f[0].pts:""} pts · ${cr.length} rounds · ${cr.length?fmtShort(cr[0].ts)+" – ":""}${fmtShort(c.endTs)}</div></div><span class="chev">${open?"▾":"▸"}</span></div>${inner}</div>`}
+function render(){
+  const n=cups.length+1,tg=targetOf(n),t=curTotals();
+  $("lbH").textContent=`Cup ${n} · first to ${tg}`;
+  const lead=t[0].pts>0;
+  $("board").innerHTML=t.map((x,i)=>{const up=i?t[i-1]:null,d=up?up.pts-x.pts:0;
+    const gap=!lead?"":i==0?(t[1]?`<small class="gap up">+${x.pts-t[1].pts} lead</small>`:""):`<small class="gap">${d?`−${d} to ${up.n}`:`tied with ${up.n}`}</small>`;
+    return `<div class="row ${i==0&&x.pts>0?"top":""}"><div class="pos">${medal(i)}</div><div class="name">${x.n}${"🏆".repeat(cups.filter(c=>c.winner===x.n).length)}<div class="sub"><span class="w">${x.wins} W</span> · <span class="l">${x.losses} L</span> · <span class="a">${x.abs} Abs</span></div><div class="bar"><i style="width:${Math.min(100,Math.max(0,x.pts/tg*100))}%"></i></div></div><div class="pts">${x.pts}${gap}</div></div>`}).join("");
+  $("alltime").innerHTML=allTime().map(x=>`<div class="atc"><b>${x.n}</b><span>${x.pts}</span></div>`).join("");
+  $("cupsH").style.display=$("cups").style.display=cups.length?"":"none";
+  $("cups").innerHTML=cups.slice().reverse().map(cupHtml).join("");
+  $("rounds").innerHTML=daysHtml(r=>r.ts>lastEnd(),"c-")||`<div class="empty">No rounds yet.<br>Tap “New round” to start.</div>`;
 }
-$("rounds").onclick=e=>{const h=e.target.closest("[data-day]");if(h&&!e.target.closest("button")){const d=h.dataset.day;ui[d]=!(ui[d]??(d===latestDay()));render();return}
+async function checkCup(){ // closes the cup when the leader reaches the target
+  if(!cupsOk||closing)return;
+  const n=cups.length+1,tg=targetOf(n),list=curRounds();
+  if(!list.length)return;
+  const t=totals(list,n==1);
+  if(t[0].pts<tg)return;
+  closing=n;
+  await api("PUT","/cups/c"+n,{n,endTs:list[list.length-1].ts,target:tg,winner:t[0].n,final:t.map(x=>({n:x.n,pts:x.pts,w:x.wins,l:x.losses,a:x.abs}))});
+  if(cups.length>=n)closing=0;else toast("Cup not saved – add the cups rules in Firebase");
+}
+const onClick=e=>{const h=e.target.closest("[data-day]");if(h&&!e.target.closest("button")){ui[h.dataset.day]=h.dataset.open!=="1";render();return}
   const b=e.target.closest("button");if(!b)return;
   if(b.dataset.e!==undefined)openEdit(+b.dataset.e);
   if(b.dataset.d!==undefined)ask(`Delete round ${+b.dataset.d+1}?`,()=>api("DELETE","/rounds/"+rounds[+b.dataset.d].id))};
 
+$("rounds").onclick=$("cups").onclick=onClick;
 /* edit sheet */
 let order=[],editing=-1;
 function openEdit(i){editing=i;order=i>=0?rounds[i].order.slice():[];$("eTitle").textContent=i>=0?`Edit round ${i+1}`:"New round";$("eWhen").value=loc(i>=0?rounds[i].ts:Date.now());drawPicks();$("edit").classList.add("on")}
@@ -199,19 +261,19 @@ let yes=null;
 function ask(m,f){$("cMsg").textContent=m;yes=f;$("conf").classList.add("on")}
 $("cNo").onclick=()=>$("conf").classList.remove("on");
 $("cYes").onclick=()=>{$("conf").classList.remove("on");yes&&yes()};
-$("bReset").onclick=()=>ask("Erase ALL rounds and starting scores for everyone? This cannot be undone.",async()=>{$("bsheet").classList.remove("on");await api("DELETE","/base");await api("DELETE","/rounds")});
+$("bReset").onclick=()=>ask("Erase ALL rounds, starting scores and cups for everyone? This cannot be undone.",async()=>{$("bsheet").classList.remove("on");await api("DELETE","/base");await api("DELETE","/rounds");await api("DELETE","/cups")});
 
 /* share */
 function shareText(){
-  const t=totals(),d=new Date().toLocaleDateString("en-GB");
-  return `🃏 UNO scores – ${d} (${rounds.length} round${rounds.length==1?"":"s"})\n\n`+t.map((x,i)=>`${["🥇","🥈","🥉"][i]||(i+1)+"."} ${x.n} – ${x.pts} pts (${x.wins}W ${x.losses}L ${x.abs}Abs)`).join("\n");
+  const t=curTotals(),d=new Date().toLocaleDateString("en-GB");
+  return `🃏 UNO scores – ${d} · Cup ${cups.length+1}\n\n`+t.map((x,i)=>`${["🥇","🥈","🥉"][i]||(i+1)+"."} ${x.n} – ${x.pts} pts (${x.wins}W ${x.losses}L ${x.abs}Abs)`).join("\n");
 }
 function makeImage(){
-  const t=totals(),W=1080,H=380+t.length*130,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+  const t=curTotals(),W=1080,H=380+t.length*130,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
   x.fillStyle="#f6f4ef";x.fillRect(0,0,W,H);
   x.fillStyle="#d72e2e";x.fillRect(0,0,W,210);
   x.fillStyle="#fff";x.font="800 84px system-ui,sans-serif";x.fillText("UNO Scores",60,110);
-  x.font="500 36px system-ui,sans-serif";x.fillText(new Date().toLocaleDateString("en-GB")+" · "+rounds.length+" rounds",60,168);
+  x.font="500 36px system-ui,sans-serif";x.fillText(new Date().toLocaleDateString("en-GB")+" · "+"Cup "+(cups.length+1),60,168);
   t.forEach((r,i)=>{const y=250+i*130;
     x.fillStyle="#fff";x.beginPath();x.roundRect(40,y,W-80,112,24);x.fill();
     x.fillStyle="#1d1d1f";x.font="700 52px system-ui,sans-serif";
