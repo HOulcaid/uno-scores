@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d72e2e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Uno Scores</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1d1d1f;--mute:#6b6b70;--line:#e6e2d8;--red:#d72e2e;--yel:#f5b800;--grn:#2a9d4a;--blu:#2467d6;--on:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141416;--card:#202024;--ink:#f2f2f4;--mute:#9a9aa2;--line:#303036}}
+:root[data-theme="dark"]{--bg:#141416;--card:#202024;--ink:#f2f2f4;--mute:#9a9aa2;--line:#303036}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:560px;margin:0 auto;padding:0 14px 110px}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 2px 8px}
+h1{font-size:24px;margin:0;letter-spacing:-.5px}
+h1 span{display:inline-block;background:var(--red);color:#fff;border-radius:8px;padding:0 8px;transform:rotate(-4deg);margin-right:6px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:22px 2px 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.pos{width:30px;font-size:20px;text-align:center;font-weight:700;color:var(--mute)}
+.name{flex:1;font-weight:600;font-size:17px}
+.sub{font-size:12px;color:var(--mute);font-weight:400;margin-top:2px}
+.pts{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.top .pts{color:var(--red)}
+button{font:inherit;border:0;cursor:pointer;color:var(--ink)}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-weight:600}
+.btn.pri{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.grn{background:var(--grn);color:#fff;border-color:var(--grn)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btns .btn{flex:1;white-space:nowrap}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--red);color:#fff;border-radius:999px;padding:16px 28px;font-size:17px;font-weight:700;box-shadow:0 8px 24px rgba(215,46,46,.4)}
+.chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.chip{font-size:12px;border-radius:999px;padding:3px 9px;background:var(--bg);border:1px solid var(--line)}
+.chip b{color:var(--red)}
+.rh{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute)}
+.rh button{background:none;color:var(--blu);font-weight:600;padding:4px 8px;font-size:13px}
+.rh button.del{color:var(--red)}
+.round{padding:12px 14px;border-bottom:1px solid var(--line)}.round:last-child{border-bottom:0}
+.empty{padding:26px;text-align:center;color:var(--mute)}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.sheet.on{display:flex}
+.panel{background:var(--bg);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:18px 14px calc(18px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow:auto}
+.panel h3{margin:0 0 4px;font-size:20px}
+.hint{color:var(--mute);font-size:14px;margin:0 0 12px}
+.pick{width:100%;display:flex;align-items:center;gap:12px;padding:14px;background:var(--card);border:2px solid var(--line);border-radius:14px;margin-bottom:8px;text-align:left}
+.pick .rk{width:34px;height:34px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-weight:800;color:var(--mute)}
+.pick.sel{border-color:var(--grn)}
+.pick.sel .rk{background:var(--grn);color:#fff}
+.pick .nm{flex:1;font-weight:700;font-size:17px}
+.pick .gp{font-weight:800;font-size:16px;color:var(--grn)}
+.pick .ab{font-size:13px;color:var(--mute)}
+.toast{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;z-index:40;display:none}
+.day{font-size:12px;font-weight:700;color:var(--mute);padding:10px 14px 4px;background:var(--bg);text-transform:uppercase;letter-spacing:.06em}
+.w{color:var(--grn);font-weight:700}.l{color:var(--red);font-weight:700}
+input[type=number],input[type=datetime-local]{font:inherit;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.brow{display:grid;grid-template-columns:1.2fr 1fr .8fr .8fr .8fr;gap:6px;align-items:center;margin-bottom:8px}
+.a{color:var(--mute);font-weight:700}
+.brow input{padding:10px 4px;text-align:center}
+.bh{font-size:11px;color:var(--mute);text-transform:uppercase}
+.day{display:flex;justify-content:space-between;align-items:center;cursor:pointer;padding:12px 14px 6px;background:none}
+.dsum{padding:0 14px 10px;margin-top:0}
+.pod{display:flex;align-items:flex-end;justify-content:center;gap:8px;padding:16px 12px 0}
+.pc{flex:1;text-align:center;min-width:0}.pc b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis}.pc small{display:block;color:var(--mute);font-size:12px}
+.pc i{display:grid;place-items:center;margin-top:6px;border-radius:10px 10px 0 0;font:800 22px system-ui;font-style:normal;color:#fff}
+.p1 i{height:86px;background:linear-gradient(#f5b800,#e09a00)}.p2 i{height:60px;background:#aeb4bd}.p3 i{height:42px;background:#c98a52}
+.chead{display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer}.cw{font-size:26px}
+.bar{height:5px;background:var(--line);border-radius:3px;margin-top:6px}.bar i{display:block;height:100%;border-radius:3px;background:var(--red)}
+.small .row{padding:8px 14px}
+.rules{margin-top:26px;font-size:14px;color:var(--mute)}.rules summary{cursor:pointer;text-align:center;font-weight:600}.rules ul{margin:10px 0 0;padding-left:22px;line-height:1.6}
+.dayg{border-bottom:1px solid var(--line)}.dayg:last-child{border-bottom:0}
+.day{padding:16px 14px 8px;font-size:14px}
+.chev{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--bg);border:1px solid var(--line);font-size:18px;text-transform:none;color:var(--ink)}
+.day.big{margin:8px 14px 14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.day.big .chev{background:var(--card)}
+.row .pts{text-align:right}
+.gap{display:block;font-size:11px;font-weight:600;color:var(--mute);margin-top:2px;white-space:nowrap}.gap.up{color:var(--grn)}
+.at{display:flex}.atc{flex:1;text-align:center;padding:10px 2px;border-right:1px solid var(--line);min-width:0}.atc:last-child{border:0}
+.atc b{display:block;font-size:12px;color:var(--mute);font-weight:600;overflow:hidden;text-overflow:ellipsis}.atc span{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+.p1 b{font-size:21px}
+</style>
+</head>
+<body>
+<header><h1><span>UNO</span>Scores</h1><span id="sync" title="Sync status" style="margin-left:auto;margin-right:10px;font-size:14px;color:#9a9aa2">●</span><button class="btn" id="bBase" aria-label="Starting scores" title="Starting scores" style="margin-right:6px">⚙</button><button class="btn" id="bShare">Share</button></header>
+<h2 id="lbH">Leaderboard</h2>
+<div class="card" id="board"></div>
+<h2>All-time points</h2><div class="card at" id="alltime"></div>
+<h2 id="cupsH" style="display:none">Trophy room</h2><div class="card" id="cups" style="display:none"></div>
+<h2>Rounds</h2>
+<div class="card" id="rounds"></div>
+<details class="rules"><summary>📜 House rules</summary><ul>
+<li>This is just a game, nothing personal.</li>
+<li>Winning doesn’t make you the smartest, losing doesn’t make you stupid.</li>
+<li>Nobody is targeting anybody.</li>
+<li>No fucking fighting. Try to enjoy and have fun.</li></ul></details>
+<footer style="text-align:center;color:var(--mute);font-size:13px;margin:34px 0 6px"><i>“You win the game and you lose friends.”</i><div style="margin-top:6px;font-size:12px">Uno Scores · V2.1</div></footer>
+<button class="fab" id="bNew">+ New round</button>
+
+<div class="sheet" id="edit"><div class="panel">
+<h3 id="eTitle">New round</h3>
+<p class="hint">Tap players in finishing order (1st → last). Anyone absent (+3) is simply not tapped. Minimum 3 players.</p>
+<div id="picks"></div>
+<label class="hint" style="display:block;margin:6px 0 4px">Date and time</label><input type="datetime-local" id="eWhen" style="margin-bottom:10px">
+<div class="btns"><button class="btn" id="eCancel">Cancel</button><button class="btn pri" id="eSave">Save round</button></div>
+</div></div>
+
+<div class="sheet" id="share"><div class="panel">
+<h3>Share scores</h3>
+<p class="hint">Send the current leaderboard to the group.</p>
+<div class="btns" style="flex-direction:column">
+<button class="btn grn" id="sImg">Share as image</button>
+<a class="btn" id="sWa" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;color:var(--ink)">Send text via WhatsApp</a>
+<button class="btn" id="sTxt">Share / copy text</button>
+<button class="btn" id="sClose">Close</button></div>
+</div></div>
+
+<div class="sheet" id="bsheet"><div class="panel">
+<h3>Settings</h3>
+<p class="hint">Starting scores from before the app (they only count for Cup 1).</p>
+<div class="brow"><span></span><span class="bh">Points</span><span class="bh">Wins</span><span class="bh">Losses</span><span class="bh">Abs.</span></div>
+<div id="bRows"></div>
+<div class="btns"><button class="btn" id="bCancel">Cancel</button><button class="btn pri" id="bSave">Save</button></div>
+<h3 style="margin:24px 0 4px;font-size:16px;color:var(--red)">Danger zone</h3>
+<p class="hint" style="margin-bottom:8px">Deletes every round, starting score and cup, for everyone.</p>
+<button class="btn" id="bReset" style="width:100%;color:var(--red)">Reset all scores…</button>
+</div></div>
+
+<div class="sheet" id="conf"><div class="panel">
+<h3 id="cMsg">Sure?</h3>
+<div class="btns"><button class="btn" id="cNo">Cancel</button><button class="btn pri" id="cYes">Confirm</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const PLAYERS=["Hafid","Ali","Khalid","Ahmed","Hassan"];
+const T5=[10,7,5,3,0],T4=[10,7,5,0],ABS=3,MIN=3,KEY="uno-scores-v1";
+/* ===== SHARED SCORES (Firebase Realtime Database, REST) ===== */
+const DB="https://uno-scores-3b1a7-default-rtdb.europe-west1.firebasedatabase.app"; // <-- put your Firebase URL here (no trailing slash)
+let rounds=[];
+try{rounds=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){}
+let base={};try{base=JSON.parse(localStorage.getItem(KEY+"b")||"{}")}catch(e){}
+let cups=[],cupsOk=false;try{cups=JSON.parse(localStorage.getItem(KEY+"c")||"[]")}catch(e){}
+const cache=()=>{try{localStorage.setItem(KEY+"c",JSON.stringify(cups));localStorage.setItem(KEY,JSON.stringify(rounds));localStorage.setItem(KEY+"b",JSON.stringify(base))}catch(e){}};
+const setSync=ok=>{const d=document.getElementById("sync");if(d)d.style.color=ok?"#2a9d4a":"#d72e2e"};
+async function pull(){
+  try{const r=await fetch(DB+"/rounds.json");if(!r.ok)throw 0;const o=await r.json()||{};
+    const b=await fetch(DB+"/base.json").catch(()=>null);if(b&&b.ok)base=await b.json()||{};
+    const cr=await fetch(DB+"/cups.json").catch(()=>null);if(cr&&cr.ok){cups=Object.values(await cr.json()||{}).sort((a,b)=>a.n-b.n);cupsOk=true}
+    rounds=Object.entries(o).map(([id,v])=>({id,...v})).sort((a,b)=>a.ts-b.ts);cache();render();setSync(true);checkCup()}
+  catch(e){setSync(false)}}
+async function api(method,path,body){
+  try{const r=await fetch(DB+path+".json",{method,body:body?JSON.stringify(body):undefined});if(!r.ok)throw 0;await pull()}
+  catch(e){setSync(false);toast("Offline – change not saved")}}
+setInterval(pull,5000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)pull()});
+const $=id=>document.getElementById(id);
+const medal=i=>["🥇","🥈","🥉"][i]||(i+1);
+
+function pointsOf(order){ // 1st 10, 2nd 7, 3rd 5, 4th 3, last 0; every absent player +3
+  const n=order.length,p={};
+  PLAYERS.forEach(x=>p[x]=n<5?ABS:0);
+  order.forEach((x,i)=>p[x]=i==n-1?0:T5[i]);
+  return p;
+}
+const fmtDay=t=>new Date(t).toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+const fmtTime=t=>new Date(t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+const loc=t=>new Date(t-new Date(t).getTimezoneOffset()*60000).toISOString().slice(0,16);
+function totals(list,useBase){
+  const s={};PLAYERS.forEach(n=>{const b=useBase?(base[n]||{}):{};s[n]={n,pts:b.pts||0,wins:b.wins||0,losses:b.losses||0,abs:b.abs||0}});
+  list.forEach(r=>{const p=pointsOf(r.order);PLAYERS.forEach(n=>{s[n].pts+=p[n];if(!r.order.includes(n))s[n].abs++});
+    s[r.order[0]].wins++;s[r.order[r.order.length-1]].losses++});
+  return Object.values(s).sort((a,b)=>b.pts-a.pts||b.wins-a.wins||PLAYERS.indexOf(a.n)-PLAYERS.indexOf(b.n));
+}
+const targetOf=n=>n==1?1000:500;
+const lastEnd=()=>cups.length?cups[cups.length-1].endTs:0;
+const curRounds=()=>rounds.filter(r=>r.ts>lastEnd());
+const curTotals=()=>totals(curRounds(),!cups.length);
+const allTime=()=>{const a={};PLAYERS.forEach(n=>a[n]=0);cups.forEach(c=>(c.final||[]).forEach(x=>a[x.n]+=x.pts));curTotals().forEach(x=>a[x.n]+=x.pts);return PLAYERS.map(n=>({n,pts:a[n]})).sort((x,y)=>y.pts-x.pts)};
+const ORD=["First","Second","Third","Fourth","Fifth","Sixth","Seventh","Eighth","Ninth","Tenth"];
+const fmtShort=t=>new Date(t).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"2-digit"});
+let ui={},closing=0;
+function dayStats(list){const s={};PLAYERS.forEach(n=>s[n]={n,pts:0,w:0,l:0});
+  list.forEach(r=>{const p=pointsOf(r.order);PLAYERS.forEach(n=>s[n].pts+=p[n]);s[r.order[0]].w++;s[r.order[r.order.length-1]].l++});
+  return Object.values(s).sort((a,b)=>b.pts-a.pts||PLAYERS.indexOf(a.n)-PLAYERS.indexOf(b.n))}
+function roundHtml(r,idx){
+  const p=pointsOf(r.order);
+  const chips=PLAYERS.slice().sort((a,b)=>p[b]-p[a]).map(n=>`<span class="chip">${n} <b>+${p[n]}</b>${r.order.includes(n)?"":" (absent)"}</span>`).join("");
+  return `<div class="round"><div class="rh"><span>#${idx+1} · ${fmtTime(r.ts)} · 🏆 ${r.order[0]} · 💀 ${r.order[r.order.length-1]}</span><span><button data-e="${idx}">Edit</button><button class="del" data-d="${idx}">Delete</button></span></div><div class="chips">${chips}</div></div>`}
+function daysHtml(pred,pre){
+  const days=[];rounds.forEach((r,idx)=>{if(!pred(r))return;const d=fmtDay(r.ts);let g=days.find(x=>x.d===d);if(!g)days.push(g={d,list:[]});g.list.push({r,idx})});
+  return days.slice().reverse().map((g,k)=>{
+    const key=pre+g.d,open=ui[key]??(pre==="c-"&&k===0),st=dayStats(g.list.map(x=>x.r)),n=g.list.length;
+    const sum=st.map(x=>`<span class="chip">${x.n} <b>${x.pts}</b> · <span class="w">${x.w}W</span> <span class="l">${x.l}L</span></span>`).join("");
+    const body=open?g.list.slice().reverse().map(({r,idx})=>roundHtml(r,idx)).join(""):"";
+    return `<div class="dayg"><div class="day" data-day="${key}" data-open="${open?1:0}"><span>${g.d} · ${n} round${n>1?"s":""}</span><span class="chev">${open?"▾":"▸"}</span></div><div class="chips dsum">${sum}</div>${body}</div>`}).join("")}
+function cupHtml(c){
+  const key="cup"+c.n,open=ui[key]??false,ro=ui[key+"r"]??false,f=c.final||[];
+  const from=c.n>1?cups[c.n-2].endTs:0,cr=rounds.filter(r=>r.ts>from&&r.ts<=c.endTs);
+  let inner="";
+  if(open){
+    const pc=(x,i)=>`<div class="pc p${i+1}">${i==0?"🏆":""}<b>${x.n}</b><small>${x.pts} pts</small><i>${i+1}</i></div>`;
+    inner=`<div class="pod">${[1,0,2].map(i=>f[i]?pc(f[i],i):"").join("")}</div><div class="small">`+
+      f.map((x,i)=>`<div class="row"><div class="pos">${medal(i)}</div><div class="name"${i==0?' style="font-size:20px"':""}>${x.n}<div class="sub"><span class="w">${x.w} W</span> · <span class="l">${x.l} L</span> · <span class="a">${x.a} Abs</span></div></div><div class="pts" style="font-size:20px">${x.pts}</div></div>`).join("")+
+      `</div><div class="day big" data-day="${key}r" data-open="${ro?1:0}"><span>All rounds · ${cr.length}</span><span class="chev">${ro?"▾":"▸"}</span></div>`+(ro?daysHtml(r=>cr.includes(r),key+"-"):"")}
+  return `<div class="dayg"><div class="chead" data-day="${key}" data-open="${open?1:0}"><span class="cw">🏆</span><div class="name">Cup ${c.n} · ${ORD[c.n-1]||c.n+"th"} edition<div class="sub">${c.winner} · ${f[0]?f[0].pts:""} pts · ${cr.length} rounds · ${cr.length?fmtShort(cr[0].ts)+" – ":""}${fmtShort(c.endTs)}</div></div><span class="chev">${open?"▾":"▸"}</span></div>${inner}</div>`}
+function render(){
+  const n=cups.length+1,tg=targetOf(n),t=curTotals();
+  $("lbH").textContent=`Cup ${n} · first to ${tg}`;
+  const lead=t[0].pts>0;
+  $("board").innerHTML=t.map((x,i)=>{const up=i?t[i-1]:null,d=up?up.pts-x.pts:0;
+    const gap=!lead?"":i==0?(t[1]?`<small class="gap up">+${x.pts-t[1].pts} lead</small>`:""):`<small class="gap">${d?`−${d} to ${up.n}`:`tied with ${up.n}`}</small>`;
+    return `<div class="row ${i==0&&x.pts>0?"top":""}"><div class="pos">${medal(i)}</div><div class="name">${x.n}${"🏆".repeat(cups.filter(c=>c.winner===x.n).length)}<div class="sub"><span class="w">${x.wins} W</span> · <span class="l">${x.losses} L</span> · <span class="a">${x.abs} Abs</span></div><div class="bar"><i style="width:${Math.min(100,Math.max(0,x.pts/tg*100))}%"></i></div></div><div class="pts">${x.pts}${gap}</div></div>`}).join("");
+  $("alltime").innerHTML=allTime().map(x=>`<div class="atc"><b>${x.n}</b><span>${x.pts}</span></div>`).join("");
+  $("cupsH").style.display=$("cups").style.display=cups.length?"":"none";
+  $("cups").innerHTML=cups.slice().reverse().map(cupHtml).join("");
+  $("rounds").innerHTML=daysHtml(r=>r.ts>lastEnd(),"c-")||`<div class="empty">No rounds yet.<br>Tap “New round” to start.</div>`;
+}
+async function checkCup(){ // closes the cup when the leader reaches the target
+  if(!cupsOk||closing)return;
+  const n=cups.length+1,tg=targetOf(n),list=curRounds();
+  if(!list.length)return;
+  const t=totals(list,n==1);
+  if(t[0].pts<tg)return;
+  closing=n;
+  await api("PUT","/cups/c"+n,{n,endTs:list[list.length-1].ts,target:tg,winner:t[0].n,final:t.map(x=>({n:x.n,pts:x.pts,w:x.wins,l:x.losses,a:x.abs}))});
+  if(cups.length>=n)closing=0;else toast("Cup not saved – add the cups rules in Firebase");
+}
+const onClick=e=>{const h=e.target.closest("[data-day]");if(h&&!e.target.closest("button")){ui[h.dataset.day]=h.dataset.open!=="1";render();return}
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.e!==undefined)openEdit(+b.dataset.e);
+  if(b.dataset.d!==undefined)ask(`Delete round ${+b.dataset.d+1}?`,()=>api("DELETE","/rounds/"+rounds[+b.dataset.d].id))};
+
+$("rounds").onclick=$("cups").onclick=onClick;
+/* edit sheet */
+let order=[],editing=-1;
+function openEdit(i){editing=i;order=i>=0?rounds[i].order.slice():[];$("eTitle").textContent=i>=0?`Edit round ${i+1}`:"New round";$("eWhen").value=loc(i>=0?rounds[i].ts:Date.now());drawPicks();$("edit").classList.add("on")}
+function drawPicks(){
+  const ok=order.length>=MIN,p=ok?pointsOf(order):null;
+  $("picks").innerHTML=PLAYERS.map(n=>{const k=order.indexOf(n);
+    const right=k<0?(order.length>=MIN?`<span class="ab">Absent +${ABS}</span>`:`<span class="ab">tap</span>`):(ok?`<span class="gp">+${p[n]}</span>`:"");
+    return `<button class="pick ${k>=0?"sel":""}" data-n="${n}"><span class="rk">${k>=0?k+1:""}</span><span class="nm">${n}</span>${right}</button>`}).join("");
+  $("eSave").style.opacity=ok?1:.4;
+}
+$("picks").onclick=e=>{const b=e.target.closest("button");if(!b)return;const n=b.dataset.n,k=order.indexOf(n);
+  if(k>=0)order.splice(k,1);else order.push(n);drawPicks()};
+$("eCancel").onclick=()=>$("edit").classList.remove("on");
+$("eSave").onclick=()=>{
+  if(order.length<MIN){toast("At least "+MIN+" players needed");return}
+  const o=order.slice(),ts=new Date($("eWhen").value).getTime()||Date.now();$("edit").classList.remove("on");toast("Saving…");
+  if(editing>=0)api("PUT","/rounds/"+rounds[editing].id,{ts,order:o});
+  else api("POST","/rounds",{ts,order:o})};
+$("bNew").onclick=()=>openEdit(-1);
+
+/* confirm */
+let yes=null;
+function ask(m,f){$("cMsg").textContent=m;yes=f;$("conf").classList.add("on")}
+$("cNo").onclick=()=>$("conf").classList.remove("on");
+$("cYes").onclick=()=>{$("conf").classList.remove("on");yes&&yes()};
+$("bReset").onclick=()=>ask("Erase ALL rounds, starting scores and cups for everyone? This cannot be undone.",async()=>{$("bsheet").classList.remove("on");await api("DELETE","/base");await api("DELETE","/rounds");await api("DELETE","/cups")});
+
+/* share */
+function shareText(){
+  const t=curTotals(),d=new Date().toLocaleDateString("en-GB");
+  return `🃏 UNO scores – ${d} · Cup ${cups.length+1}\n\n`+t.map((x,i)=>`${["🥇","🥈","🥉"][i]||(i+1)+"."} ${x.n} – ${x.pts} pts (${x.wins}W ${x.losses}L ${x.abs}Abs)`).join("\n");
+}
+function makeImage(){
+  const t=curTotals(),W=1080,H=380+t.length*130,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+  x.fillStyle="#f6f4ef";x.fillRect(0,0,W,H);
+  x.fillStyle="#d72e2e";x.fillRect(0,0,W,210);
+  x.fillStyle="#fff";x.font="800 84px system-ui,sans-serif";x.fillText("UNO Scores",60,110);
+  x.font="500 36px system-ui,sans-serif";x.fillText(new Date().toLocaleDateString("en-GB")+" · "+"Cup "+(cups.length+1),60,168);
+  t.forEach((r,i)=>{const y=250+i*130;
+    x.fillStyle="#fff";x.beginPath();x.roundRect(40,y,W-80,112,24);x.fill();
+    x.fillStyle="#1d1d1f";x.font="700 52px system-ui,sans-serif";
+    x.fillText((["🥇","🥈","🥉"][i])||String(i+1),70,y+74);
+    x.fillText(r.n,170,y+74);
+    x.font="800 62px system-ui,sans-serif";x.fillStyle=i==0?"#d72e2e":"#1d1d1f";x.textAlign="right";x.fillText(String(r.pts),W-80,y+78);x.textAlign="left"});
+  return new Promise(r=>c.toBlob(r,"image/png"));
+}
+$("bShare").onclick=()=>{$("sWa").href="https://wa.me/?text="+encodeURIComponent(shareText());$("share").classList.add("on")};
+$("sClose").onclick=()=>$("share").classList.remove("on");
+$("sImg").onclick=async()=>{
+  try{const b=await makeImage(),f=new File([b],"uno-scores.png",{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:shareText()});return}
+    const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="uno-scores.png";a.click();toast("Image saved")}
+  catch(e){if(e.name!=="AbortError")toast("Sharing not supported here")}};
+$("sTxt").onclick=async()=>{
+  try{if(navigator.share){await navigator.share({text:shareText()});return}
+    await navigator.clipboard.writeText(shareText());toast("Copied")}
+  catch(e){if(e.name!=="AbortError")toast("Could not share")}};
+function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",1800)}
+$("bBase").onclick=()=>{$("bRows").innerHTML=PLAYERS.map(n=>{const b=base[n]||{};const f=k=>`<input type="number" inputmode="numeric" data-n="${n}" data-k="${k}" value="${b[k]||0}">`;return `<div class="brow"><b>${n}</b>${f("pts")}${f("wins")}${f("losses")}${f("abs")}</div>`}).join("");$("bsheet").classList.add("on")};
+$("bCancel").onclick=()=>$("bsheet").classList.remove("on");
+$("bSave").onclick=()=>{const o={};PLAYERS.forEach(n=>o[n]={pts:0,wins:0,losses:0,abs:0});
+  document.querySelectorAll("#bRows input").forEach(i=>o[i.dataset.n][i.dataset.k]=parseInt(i.value)||0);
+  $("bsheet").classList.remove("on");toast("Saving…");api("PUT","/base",o)};
+render();pull();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
